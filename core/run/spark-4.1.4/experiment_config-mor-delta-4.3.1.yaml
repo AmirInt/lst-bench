@@ -15,9 +15,9 @@ metadata:
 # The following parameter values will be used to replace the variables in the workload statements.
 parameter_values:
   external_catalog: spark_catalog
-  external_database: "external_tpcds"
+  external_database: "external_tpcds_sf${EXP_SCALE_FACTOR}"
   external_table_format: csv
-  external_data_path: 's3a://lake-data/tpcds/sf${EXP_SCALE_FACTOR}/raw/'
+  external_data_path: 's3a://lake-data/tpcds/sf${EXP_SCALE_FACTOR}/partitioned/'
   external_options_suffix: ',header="false",delimiter="|"'
   external_tblproperties_suffix: ''
   catalog: unity
