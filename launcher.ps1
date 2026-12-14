@@ -1,6 +1,10 @@
-# Constants
-$LST_BENCH_HOME = Get-Location
-$LST_BENCH_CLASSPATH = "$LST_BENCH_HOME\core\target\*;$LST_BENCH_HOME\core\target\lib\*;$LST_BENCH_HOME\core\target\classes\*"
+$LST_BENCH_HOME = Split-Path -Parent $MyInvocation.MyCommand.Path
+$core = Join-Path $LST_BENCH_HOME 'core'
+$classpath = "$core\target\*;$core\target\lib\*;$core\target\classes\*"
 
-# Run Java command
-java -cp $LST_BENCH_CLASSPATH com.microsoft.lst_bench.Driver $args
+$process = Start-Process -FilePath java `
+    -WorkingDirectory $core `
+    -ArgumentList (@('-cp', $classpath, 'com.microsoft.lst_bench.Driver') + $args) `
+    -NoNewWindow -Wait -PassThru
+
+exit $process.ExitCode
