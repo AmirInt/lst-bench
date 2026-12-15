@@ -31,13 +31,16 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +53,7 @@ public class LSTBenchmarkExecutor extends BenchmarkRunnable {
   private final List<ConnectionManager> connectionManagers;
   private final BenchmarkConfig config;
   private final SQLTelemetryRegistry telemetryRegistry;
+  private final Set<String> skippedPhaseIds;
 
   // timestamp of the start of the first iteration of an experiment.
   private String experimentStartTime;
@@ -58,10 +62,19 @@ public class LSTBenchmarkExecutor extends BenchmarkRunnable {
       List<ConnectionManager> connectionManagers,
       BenchmarkConfig config,
       SQLTelemetryRegistry telemetryRegistry) {
+    this(connectionManagers, config, telemetryRegistry, Set.of());
+  }
+
+  public LSTBenchmarkExecutor(
+      List<ConnectionManager> connectionManagers,
+      BenchmarkConfig config,
+      SQLTelemetryRegistry telemetryRegistry,
+      Set<String> skippedPhaseIds) {
     super();
     this.connectionManagers = Collections.unmodifiableList(connectionManagers);
     this.config = config;
     this.telemetryRegistry = telemetryRegistry;
+    this.skippedPhaseIds = Set.copyOf(skippedPhaseIds);
   }
 
   /** This method runs the experiment. */
@@ -70,9 +83,10 @@ public class LSTBenchmarkExecutor extends BenchmarkRunnable {
     LOGGER.info("Running experiment: {}, start-time: {}", config.getId(), experimentStartTime);
 
     final WorkloadExec workload = config.getWorkload();
+    final List<PhaseExec> phases = phasesToRun(workload);
     // Thread pool size to max number of concurrent sessions
     int maxConcurrentSessions = 1;
-    for (PhaseExec phase : workload.getPhases()) {
+    for (PhaseExec phase : phases) {
       if (phase.getSessions().size() > maxConcurrentSessions) {
         maxConcurrentSessions = phase.getSessions().size();
       }
@@ -93,7 +107,7 @@ public class LSTBenchmarkExecutor extends BenchmarkRunnable {
         experimentMetadata.putAll(runtimeParameterValues);
         // Go over phases and execute
         Map<String, Instant> phaseIdToEndTime = new HashMap<>();
-        for (PhaseExec phase : workload.getPhases()) {
+        for (PhaseExec phase : phases) {
           LOGGER.info("Running " + phase.getId() + " phase...");
           final Instant phaseStartTime = Instant.now();
           EventInfo eventInfo;
@@ -149,6 +163,29 @@ public class LSTBenchmarkExecutor extends BenchmarkRunnable {
       LOGGER.info("Finished repetition {}", i);
     }
     LOGGER.info("Finished experiment: {}", config.getId());
+  }
+
+  private List<PhaseExec> phasesToRun(WorkloadExec workload) {
+    Set<String> knownPhaseIds =
+        workload.getPhases().stream().map(PhaseExec::getId).collect(Collectors.toSet());
+    Set<String> unknownPhaseIds = new HashSet<>(skippedPhaseIds);
+    unknownPhaseIds.removeAll(knownPhaseIds);
+    if (!unknownPhaseIds.isEmpty()) {
+      throw new IllegalArgumentException(
+          "Unknown phase id(s) in --skip-phases: "
+              + unknownPhaseIds
+              + ". Workload phases: "
+              + knownPhaseIds);
+    }
+    List<PhaseExec> phases = new ArrayList<>();
+    for (PhaseExec phase : workload.getPhases()) {
+      if (skippedPhaseIds.contains(phase.getId())) {
+        LOGGER.info("Skipping phase: {}", phase.getId());
+        continue;
+      }
+      phases.add(phase);
+    }
+    return phases;
   }
 
   private void checkResults(List<Future<Boolean>> results) {

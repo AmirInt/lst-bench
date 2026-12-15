@@ -36,8 +36,12 @@ import java.io.IOException;
 import java.net.URL;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -177,6 +181,79 @@ class LSTBenchmarkExecutorTest {
     LSTBenchmarkExecutor benchmark =
         new LSTBenchmarkExecutor(connectionManagers, config, telemetryRegistry);
     benchmark.run();
+  }
+
+  @Test
+  void testSkipPhasesOmitsThosePhasesFromTelemetry() throws Exception {
+    Connection mockConnection = Mockito.mock(Connection.class);
+    ConnectionManager mockConnectionManager = Mockito.mock(ConnectionManager.class);
+    Mockito.when(mockConnectionManager.createConnection()).thenReturn(mockConnection);
+    var connectionManagers = new ArrayList<ConnectionManager>();
+    connectionManagers.add(mockConnectionManager);
+    connectionManagers.add(mockConnectionManager);
+    ExperimentConfig experimentConfig =
+        ImmutableExperimentConfig.builder().id("skipPhasesTest").version(1).repetitions(1).build();
+    URL libFile = getClass().getClassLoader().getResource("./config/samples/library_0.yaml");
+    Assertions.assertNotNull(libFile);
+    Library library = FileParser.loadLibrary(libFile.getFile());
+    URL workloadFile =
+        getClass().getClassLoader().getResource("./config/spark/w_all_tpcds-delta.yaml");
+    Assertions.assertNotNull(workloadFile);
+    Workload workload = FileParser.loadWorkload(workloadFile.getFile());
+    var config = BenchmarkObjectFactory.benchmarkConfig(experimentConfig, library, workload);
+    SQLTelemetryRegistry telemetryRegistry = getTelemetryRegistry();
+    LSTBenchmarkExecutor benchmark =
+        new LSTBenchmarkExecutor(
+            connectionManagers,
+            config,
+            telemetryRegistry,
+            Set.of("setup", "setup_data_maintenance"));
+    benchmark.run();
+    try (var validationConnection =
+        DriverManager.getConnection("jdbc:duckdb:./" + telemetryDbFileName)) {
+      Assertions.assertEquals(
+          0, countPhaseEvents(validationConnection, "setup", "setup_data_maintenance"));
+      Assertions.assertEquals(1, countPhaseEvents(validationConnection, "init"));
+    }
+  }
+
+  @Test
+  void testSkipUnknownPhaseFailsBeforeExecution() throws Exception {
+    var connectionManagers = new ArrayList<ConnectionManager>();
+    ExperimentConfig experimentConfig =
+        ImmutableExperimentConfig.builder().id("unknownPhase").version(1).repetitions(1).build();
+    URL libFile = getClass().getClassLoader().getResource("./config/samples/library_0.yaml");
+    Assertions.assertNotNull(libFile);
+    Library library = FileParser.loadLibrary(libFile.getFile());
+    URL workloadFile =
+        getClass().getClassLoader().getResource("./config/spark/w_all_tpcds-delta.yaml");
+    Assertions.assertNotNull(workloadFile);
+    Workload workload = FileParser.loadWorkload(workloadFile.getFile());
+    var config = BenchmarkObjectFactory.benchmarkConfig(experimentConfig, library, workload);
+    IllegalArgumentException exception =
+        Assertions.assertThrows(
+            IllegalArgumentException.class,
+            () ->
+                new LSTBenchmarkExecutor(
+                        connectionManagers, config, getTelemetryRegistry(), Set.of("not_a_phase"))
+                    .execute());
+    Assertions.assertTrue(exception.getMessage().contains("not_a_phase"));
+  }
+
+  private static int countPhaseEvents(java.sql.Connection connection, String... phaseIds)
+      throws SQLException {
+    String ids = Arrays.stream(phaseIds).map(id -> "'" + id + "'").collect(Collectors.joining(","));
+    try (ResultSet resultSet =
+        connection
+            .createStatement()
+            .executeQuery(
+                "SELECT COUNT(*) FROM experiment_telemetry WHERE event_type = 'EXEC_PHASE'"
+                    + " AND event_id IN ("
+                    + ids
+                    + ")")) {
+      Assertions.assertTrue(resultSet.next());
+      return resultSet.getInt(1);
+    }
   }
 
   private SQLTelemetryRegistry getTelemetryRegistry() throws ClientException, IOException {
