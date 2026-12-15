@@ -31,6 +31,7 @@ import com.microsoft.lst_bench.telemetry.TelemetryHook;
 import com.microsoft.lst_bench.util.FileParser;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.apache.commons.cli.CommandLine;
@@ -56,6 +57,7 @@ public class Driver {
   private static final String OPT_INPUT_CONNECTION_CONFIG_FILE = "connections-config";
   private static final String OPT_INPUT_EXPERIMENT_CONFIG_FILE = "experiment-config";
   private static final String OPT_INPUT_TELEMETRY_CONFIG_FILE = "input-log-config";
+  private static final String OPT_SKIP_PHASES = "skip-phases";
 
   /** Defeat instantiation. */
   private Driver() {}
@@ -67,6 +69,7 @@ public class Driver {
     String inputConnectionsConfigFile = null;
     String inputExperimentConfigFile = null;
     String inputTelemetryConfigFile = null;
+    Set<String> skippedPhaseIds = Set.of();
 
     // Retrieve program input values
     final Options options = createOptions();
@@ -91,6 +94,9 @@ public class Driver {
         if (cmd.hasOption(OPT_INPUT_TELEMETRY_CONFIG_FILE)) {
           inputTelemetryConfigFile = cmd.getOptionValue(OPT_INPUT_TELEMETRY_CONFIG_FILE);
         }
+        if (cmd.hasOption(OPT_SKIP_PHASES)) {
+          skippedPhaseIds = parseSkippedPhaseIds(cmd.getOptionValue(OPT_SKIP_PHASES));
+        }
       }
     } catch (MissingOptionException | UnrecognizedOptionException e) {
       usageAndHelp();
@@ -114,7 +120,7 @@ public class Driver {
     final TelemetryConfig telemetryConfig =
         FileParser.loadTelemetryConfig(inputTelemetryConfigFile);
 
-    run(library, workload, connectionsConfig, experimentConfig, telemetryConfig);
+    run(library, workload, connectionsConfig, experimentConfig, telemetryConfig, skippedPhaseIds);
   }
 
   /** Run benchmark. */
@@ -123,7 +129,8 @@ public class Driver {
       Workload workload,
       ConnectionsConfig connectionsConfig,
       ExperimentConfig experimentConfig,
-      TelemetryConfig telemetryConfig)
+      TelemetryConfig telemetryConfig,
+      Set<String> skippedPhaseIds)
       throws Exception {
     // Create connections managers
     Set<String> connectionManagerIds = new HashSet<>();
@@ -156,8 +163,32 @@ public class Driver {
 
     // Run experiment
     final BenchmarkRunnable experiment =
-        new LSTBenchmarkExecutor(connectionManagers, benchmarkConfig, telemetryRegistry);
+        new LSTBenchmarkExecutor(
+            connectionManagers, benchmarkConfig, telemetryRegistry, skippedPhaseIds);
     experiment.execute();
+  }
+
+  public static void run(
+      Library library,
+      Workload workload,
+      ConnectionsConfig connectionsConfig,
+      ExperimentConfig experimentConfig,
+      TelemetryConfig telemetryConfig)
+      throws Exception {
+    run(library, workload, connectionsConfig, experimentConfig, telemetryConfig, Set.of());
+  }
+
+  private static Set<String> parseSkippedPhaseIds(String rawPhaseIds) {
+    Set<String> phaseIds = new LinkedHashSet<>();
+    for (String phaseId : rawPhaseIds.split(",")) {
+      String trimmed = phaseId.trim();
+      if (trimmed.isEmpty()) {
+        throw new IllegalArgumentException(
+            "Phase id in --skip-phases must not be blank: " + rawPhaseIds);
+      }
+      phaseIds.add(trimmed);
+    }
+    return Set.copyOf(phaseIds);
   }
 
   private static Options createOptions() {
@@ -217,6 +248,18 @@ public class Driver {
             .desc("Path to input file containing the telemetry gathering config details")
             .build();
     options.addOption(inputTelemetryConfigFile);
+
+    final Option skipPhases =
+        Option.builder()
+            .option("s")
+            .longOpt(OPT_SKIP_PHASES)
+            .hasArg()
+            .argName("phase-ids")
+            .desc(
+                "Comma-separated workload phase ids to skip."
+                    + " Example: setup,setup_data_maintenance")
+            .build();
+    options.addOption(skipPhases);
 
     return options;
   }
