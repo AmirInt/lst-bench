@@ -27,6 +27,8 @@ This folder contains configurations for running LST-Bench on various systems as 
 - [x] Trino 420
   - [x] Delta Lake
   - [x] Apache Iceberg
+- [x] Trino 484
+  - [x] Apache Iceberg
 - [x] Snowflake 8.13.1
   - [x] Native tables
   - [x] Apache Iceberg   
@@ -47,3 +49,24 @@ While the folder for each engine may have a slightly different structure, they g
 - _(Optional)_ `results/`: 
   This folder stores the results of the LST-Bench runs as captured by LST-Bench telemetry using DuckDB.
   These results are processed and visualized in the [LST-Bench dashboard](/core/metrics/app).
+
+## Run
+
+To run the benchmark tools, on Windows for instance, first set the scale factor:
+
+```
+$env:EXP_SCALE_FACTOR=100
+# (Optional) For table formats with different format versions if supported by the Compute Engine
+$env:EXP_FORMAT_VERSION=3
+```
+
+Then, from the root of the project execute:
+
+```
+.\launcher.ps1 `
+-c run\trino-484\config\connections.yaml `
+-e run\trino-484\config\iceberg\mor\experiment.yaml `
+-t run\trino-484\config\telemetry_config.yaml `
+-l run\trino-420\config\tpcds\library.yaml `
+-w run\trino-420\config\tpcds\w0_tpcds.yaml
+```
