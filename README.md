@@ -75,6 +75,8 @@ usage: ./launcher.sh -c <arg> -e <arg> -l <arg> -t <arg> -w <arg>
                                  the telemetry gathering config details
  -w,--workload <arg>             [required] Path to input file containing
                                  the workload definition
+ -s,--skip-phases <phase-ids>    Comma-separated workload phase ids to skip.
+                                 Example: setup,setup_data_maintenance
 ```
 
 ## Configuration Files
