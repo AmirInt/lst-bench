@@ -17,7 +17,7 @@ parameter_values:
   catalog: polaris
   database: "trino_iceberg_mor_sf_${EXP_SCALE_FACTOR}"
   table_format: iceberg
-  data_path: 's3://lake-data/trino484_iceberg_mor/sf_${EXP_SCALE_FACTOR}/'
+  data_path: 's3://lake-data/trino_iceberg_mor_sf_${EXP_SCALE_FACTOR}/sf_${EXP_SCALE_FACTOR}/'
   options_suffix: ''
-  tblproperties_suffix: ''
-  partition_spec_keyword: 'partitioned_by'
+  tblproperties_suffix: ", format_version=${EXP_FORMAT_VERSION}, extra_properties=MAP(ARRAY['write.delete.mode','write.update.mode','write.merge.mode'], ARRAY['merge-on-read','merge-on-read','merge-on-read'])"
+  partition_spec_keyword: 'partitioning'
