@@ -48,6 +48,7 @@ import org.slf4j.LoggerFactory;
 /** This is the main class. */
 public class Driver {
 
+  @SuppressWarnings("unused")
   private static final Logger LOGGER = LoggerFactory.getLogger(Driver.class);
 
   private static final String OPT_INPUT_LIBRARY_FILE = "library";

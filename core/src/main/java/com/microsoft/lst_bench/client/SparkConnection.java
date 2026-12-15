@@ -32,7 +32,7 @@ public class SparkConnection implements Connection {
   @Override
   public void execute(String sqlText) {
     List<Row> results = session.sql(sqlText).collectAsList();
-    for (Row row : results) {
+    for (@SuppressWarnings("unused") Row row : results) {
       // do nothing
     }
   }
