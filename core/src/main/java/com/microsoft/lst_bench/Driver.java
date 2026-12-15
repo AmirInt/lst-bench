@@ -167,6 +167,16 @@ public class Driver {
     experiment.execute();
   }
 
+  public static void run(
+      Library library,
+      Workload workload,
+      ConnectionsConfig connectionsConfig,
+      ExperimentConfig experimentConfig,
+      TelemetryConfig telemetryConfig)
+      throws Exception {
+    run(library, workload, connectionsConfig, experimentConfig, telemetryConfig, Set.of());
+  }
+
   private static Set<String> parseSkippedPhaseIds(String rawPhaseIds) {
     Set<String> phaseIds = new LinkedHashSet<>();
     for (String phaseId : rawPhaseIds.split(",")) {
