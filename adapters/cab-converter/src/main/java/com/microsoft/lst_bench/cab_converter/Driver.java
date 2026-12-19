@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 
 public class Driver {
 
+  @SuppressWarnings("unused")
   private static final Logger LOGGER = LoggerFactory.getLogger(Driver.class);
 
   private static final String OPT_INPUT_CAB_STREAMS_DIR = "cab-streams-dir";
