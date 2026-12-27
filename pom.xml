@@ -291,7 +291,8 @@
                             <include>adapters/cab-converter/src/test/java/**/*.java</include>
                         </includes>
                         <googleJavaFormat>
-                            <version>1.28.0</version>
+                            <!-- 1.30.0+ required when running Maven on JVM 25+ / 27 -->
+                            <version>1.35.0</version>
                         </googleJavaFormat>
                         <replaceRegex>
                             <name>Invalid wildcard imports</name>

@@ -7,6 +7,9 @@ metadata:
   table_format: delta
   scale_factor: 1
   mode: cow
+  write_mode: cow
+  catalog_type: file
+  metastore: file
 parameter_values:
   external_catalog: hive
   external_database: external_tpcds

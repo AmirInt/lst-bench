@@ -20,6 +20,7 @@ import com.microsoft.lst_bench.common.BenchmarkConfig;
 import com.microsoft.lst_bench.common.BenchmarkRunnable;
 import com.microsoft.lst_bench.common.LSTBenchmarkExecutor;
 import com.microsoft.lst_bench.input.BenchmarkObjectFactory;
+import com.microsoft.lst_bench.input.ExperimentProfileValidator;
 import com.microsoft.lst_bench.input.Library;
 import com.microsoft.lst_bench.input.Workload;
 import com.microsoft.lst_bench.input.config.ConnectionConfig;
@@ -118,6 +119,9 @@ public class Driver {
         FileParser.loadExperimentConfig(inputExperimentConfigFile);
     final TelemetryConfig telemetryConfig =
         FileParser.loadTelemetryConfig(inputTelemetryConfigFile);
+
+    // Fail fast on illegal format×catalog×mode combinations before opening connections.
+    ExperimentProfileValidator.validate(experimentConfig);
 
     run(library, workload, connectionsConfig, experimentConfig, telemetryConfig, skippedPhaseIds);
   }

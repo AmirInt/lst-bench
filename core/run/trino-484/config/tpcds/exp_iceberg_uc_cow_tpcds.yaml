@@ -1,0 +1,28 @@
+version: 1
+id: trino484_iceberg_uc_cow_tpcds
+repetitions: 1
+metadata:
+  system: trino
+  system_version: 484
+  table_format: iceberg
+  scale_factor: 1
+  mode: cow
+  write_mode: cow
+  catalog_type: unity_catalog
+  metastore: unity_catalog
+  status: BLOCKED
+  blocked_reason: No UC catalog configured on Trino yet
+parameter_values:
+  external_catalog: hive
+  external_database: external_tpcds
+  external_table_format: textfile
+  external_data_path: 's3://lake-data/tpcds/sf1/raw/'
+  external_options_suffix: ''
+  external_tblproperties_suffix: ", textfile_field_separator='|', null_format=''"
+  catalog: unity
+  database: iceberg_uc_cow_tpcds
+  table_format: iceberg
+  data_path: 's3://lake-data/trino484_iceberg_uc_cow_tpcds/sf1/'
+  options_suffix: ''
+  tblproperties_suffix: ''
+  partition_spec_keyword: 'partitioning'

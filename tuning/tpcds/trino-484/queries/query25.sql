@@ -1,0 +1,42 @@
+SELECT
+  "i_item_id"
+, "i_item_desc"
+, "s_store_id"
+, "s_store_name"
+, "sum"("ss_net_profit") "store_sales_profit"
+, "sum"("sr_net_loss") "store_returns_loss"
+, "sum"("cs_net_profit") "catalog_sales_profit"
+FROM
+  ${catalog}.${database}.store_sales ${asof_trino}
+, ${catalog}.${database}.store_returns ${asof_trino}
+, ${catalog}.${database}.catalog_sales ${asof_trino}
+, ${catalog}.${database}.date_dim ${asof_trino} d1
+, ${catalog}.${database}.date_dim ${asof_trino} d2
+, ${catalog}.${database}.date_dim ${asof_trino} d3
+, ${catalog}.${database}.store ${asof_trino}
+, ${catalog}.${database}.item ${asof_trino}
+WHERE ("d1"."d_moy" = 4)
+   AND ("d1"."d_year" = 2002)
+   AND ("d1"."d_date_sk" = "ss_sold_date_sk")
+   AND ("i_item_sk" = "ss_item_sk")
+   AND ("s_store_sk" = "ss_store_sk")
+   AND ("ss_customer_sk" = "sr_customer_sk")
+   AND ("ss_item_sk" = "sr_item_sk")
+   AND ("ss_ticket_number" = "sr_ticket_number")
+   AND ("sr_returned_date_sk" = "d2"."d_date_sk")
+   AND ("d2"."d_moy" BETWEEN 4 AND 10)
+   AND ("d2"."d_year" = 2002)
+   AND ("sr_customer_sk" = "cs_bill_customer_sk")
+   AND ("sr_item_sk" = "cs_item_sk")
+   AND ("cs_sold_date_sk" = "d3"."d_date_sk")
+   AND ("d3"."d_moy" BETWEEN 4 AND 10)
+   AND ("d3"."d_year" = 2002)
+
+   AND (ss_sold_date_sk IN (SELECT d_date_sk FROM ${catalog}.${database}.date_dim ${asof_trino} WHERE (("d_moy" BETWEEN 4 AND 10)) AND (("d_year" = 2002))))
+
+   AND (sr_returned_date_sk IN (SELECT d_date_sk FROM ${catalog}.${database}.date_dim ${asof_trino} WHERE (("d_moy" BETWEEN 4 AND 10)) AND (("d_year" = 2002))))
+
+   AND (cs_sold_date_sk IN (SELECT d_date_sk FROM ${catalog}.${database}.date_dim ${asof_trino} WHERE (("d_moy" BETWEEN 4 AND 10)) AND (("d_year" = 2002))))
+GROUP BY "i_item_id", "i_item_desc", "s_store_id", "s_store_name"
+ORDER BY "i_item_id" ASC, "i_item_desc" ASC, "s_store_id" ASC, "s_store_name" ASC
+LIMIT 100;

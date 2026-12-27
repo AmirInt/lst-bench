@@ -1,0 +1,28 @@
+version: 1
+id: trino484_iceberg_polaris_mor_tpcds
+repetitions: 1
+metadata:
+  system: trino
+  system_version: 484
+  table_format: iceberg
+  scale_factor: 300
+  mode: mor
+  write_mode: mor
+  catalog_type: polaris
+  metastore: polaris
+  # Primary Iceberg benchmark cell: format v3 + MoR/deletion-vectors on Trino 484
+  iceberg_format_version: '3'
+parameter_values:
+  external_catalog: hive
+  external_database: external_tpcds_sf300
+  external_table_format: textfile
+  external_data_path: 's3://lake-data/tpcds/sf300/partitioned/'
+  external_options_suffix: ''
+  external_tblproperties_suffix: ", textfile_field_separator='|', null_format=''"
+  catalog: polaris
+  database: trino484_iceberg111_polaris_mor_tpcds_sf300
+  table_format: iceberg
+  data_path: 's3://lake-data/trino484_iceberg111_polaris_mor_tpcds_sf300/sf300/'
+  options_suffix: ''
+  tblproperties_suffix: ", format_version = 3"
+  partition_spec_keyword: 'partitioning'

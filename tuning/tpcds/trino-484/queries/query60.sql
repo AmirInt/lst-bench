@@ -1,0 +1,94 @@
+WITH
+  ss AS (
+   SELECT
+     "i_item_id"
+   , "sum"("ss_ext_sales_price") "total_sales"
+   FROM
+     ${catalog}.${database}.store_sales ${asof_trino}
+   , ${catalog}.${database}.date_dim ${asof_trino}
+   , ${catalog}.${database}.customer_address ${asof_trino}
+   , ${catalog}.${database}.item ${asof_trino}
+   WHERE ("i_item_id" IN (
+      SELECT "i_item_id"
+      FROM
+        ${catalog}.${database}.item ${asof_trino}
+      WHERE ("i_category" IN ('Shoes'))
+   ))
+      AND ("ss_item_sk" = "i_item_sk")
+      AND ("ss_sold_date_sk" = "d_date_sk")
+      AND ("d_year" = 2001)
+      AND ("d_moy" = 10)
+      AND ("ss_addr_sk" = "ca_address_sk")
+      AND ("ca_gmt_offset" = -6)
+   
+   AND (ss_sold_date_sk IN (SELECT d_date_sk FROM ${catalog}.${database}.date_dim ${asof_trino} WHERE (("d_year" = 2001)) AND (("d_moy" = 10))))
+GROUP BY "i_item_id"
+)
+, cs AS (
+   SELECT
+     "i_item_id"
+   , "sum"("cs_ext_sales_price") "total_sales"
+   FROM
+     ${catalog}.${database}.catalog_sales ${asof_trino}
+   , ${catalog}.${database}.date_dim ${asof_trino}
+   , ${catalog}.${database}.customer_address ${asof_trino}
+   , ${catalog}.${database}.item ${asof_trino}
+   WHERE ("i_item_id" IN (
+      SELECT "i_item_id"
+      FROM
+        ${catalog}.${database}.item ${asof_trino}
+      WHERE ("i_category" IN ('Shoes'))
+   ))
+      AND ("cs_item_sk" = "i_item_sk")
+      AND ("cs_sold_date_sk" = "d_date_sk")
+      AND ("d_year" = 2001)
+      AND ("d_moy" = 10)
+      AND ("cs_bill_addr_sk" = "ca_address_sk")
+      AND ("ca_gmt_offset" = -6)
+   
+   AND (cs_sold_date_sk IN (SELECT d_date_sk FROM ${catalog}.${database}.date_dim ${asof_trino} WHERE (("d_year" = 2001)) AND (("d_moy" = 10))))
+GROUP BY "i_item_id"
+)
+, ws AS (
+   SELECT
+     "i_item_id"
+   , "sum"("ws_ext_sales_price") "total_sales"
+   FROM
+     ${catalog}.${database}.web_sales ${asof_trino}
+   , ${catalog}.${database}.date_dim ${asof_trino}
+   , ${catalog}.${database}.customer_address ${asof_trino}
+   , ${catalog}.${database}.item ${asof_trino}
+   WHERE ("i_item_id" IN (
+      SELECT "i_item_id"
+      FROM
+        ${catalog}.${database}.item ${asof_trino}
+      WHERE ("i_category" IN ('Shoes'))
+   ))
+      AND ("ws_item_sk" = "i_item_sk")
+      AND ("ws_sold_date_sk" = "d_date_sk")
+      AND ("d_year" = 2001)
+      AND ("d_moy" = 10)
+      AND ("ws_bill_addr_sk" = "ca_address_sk")
+      AND ("ca_gmt_offset" = -6)
+   
+   AND (ws_sold_date_sk IN (SELECT d_date_sk FROM ${catalog}.${database}.date_dim ${asof_trino} WHERE (("d_year" = 2001)) AND (("d_moy" = 10))))
+GROUP BY "i_item_id"
+)
+SELECT
+  "i_item_id"
+, "sum"("total_sales") "total_sales"
+FROM
+  (
+   SELECT *
+   FROM
+     ss
+UNION ALL    SELECT *
+   FROM
+     cs
+UNION ALL    SELECT *
+   FROM
+     ws
+)  tmp1
+GROUP BY "i_item_id"
+ORDER BY "i_item_id" ASC, "total_sales" ASC
+LIMIT 100;
