@@ -1,0 +1,41 @@
+# Description: Iceberg-focused path — build, query, optimize, then Iceberg GC
+# Use with exp_iceberg_polaris_mor_tpcds.yaml (MoR). Not for Delta.
+---
+version: 1
+id: wp_iceberg_maintenance
+phases:
+- id: init
+  sessions:
+  - tasks:
+    - template_id: init
+- id: build
+  sessions:
+  - tasks:
+    - template_id: build
+- id: single_user_1
+  sessions:
+  - tasks:
+    - template_id: single_user
+- id: data_maintenance_1
+  sessions:
+  - tasks:
+    - template_id: data_maintenance_iceberg
+    - template_id: data_maintenance_iceberg
+- id: data_maintenance_merge_1
+  sessions:
+  - tasks:
+    - template_id: data_maintenance_merge
+- id: optimize_1
+  sessions:
+  - tasks:
+    - template_id: optimize_split
+      task_executor_arguments:
+        dependent_task_batch_size: 100
+- id: iceberg_gc_1
+  sessions:
+  - tasks:
+    - template_id: iceberg_gc
+- id: single_user_2
+  sessions:
+  - tasks:
+    - template_id: single_user

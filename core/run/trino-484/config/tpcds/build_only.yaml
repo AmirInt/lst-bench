@@ -1,0 +1,11 @@
+version: 1
+id: init_build
+phases:
+- id: init
+  sessions:
+  - tasks:
+    - template_id: init
+- id: build
+  sessions:
+  - tasks:
+    - template_id: build

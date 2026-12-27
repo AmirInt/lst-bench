@@ -1,0 +1,28 @@
+version: 1
+id: trino484_iceberg_polaris_cow_tpcds
+repetitions: 1
+metadata:
+  system: trino
+  system_version: 484
+  table_format: iceberg
+  scale_factor: 1
+  mode: cow
+  write_mode: cow
+  catalog_type: polaris
+  metastore: polaris
+  status: BLOCKED
+  blocked_reason: Trino 484 Iceberg row-level DELETE/UPDATE/MERGE are MoR-only; write.merge.mode CoW not accepted (Illegal keys in extra_properties)
+parameter_values:
+  external_catalog: hive
+  external_database: external_tpcds
+  external_table_format: textfile
+  external_data_path: 's3://lake-data/tpcds/sf1/raw/'
+  external_options_suffix: ''
+  external_tblproperties_suffix: ", textfile_field_separator='|', null_format=''"
+  catalog: polaris
+  database: trino484_iceberg_polaris_cow_tpcds
+  table_format: iceberg
+  data_path: 's3://lake-data/trino484_iceberg_polaris_cow_tpcds/sf1/'
+  options_suffix: ''
+  tblproperties_suffix: ", format_version = 2"
+  partition_spec_keyword: 'partitioning'

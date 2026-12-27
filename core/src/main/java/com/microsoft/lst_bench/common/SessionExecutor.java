@@ -167,9 +167,14 @@ public class SessionExecutor implements Callable<Boolean> {
       // Snowflake requires a different syntax for the asof clause
       values.put(
           "asof_sf", "AT(TIMESTAMP => " + StringUtils.quote(timeTravelValue) + "::TIMESTAMP_LTZ)");
+      // Trino Iceberg requires FOR TIMESTAMP AS OF TIMESTAMP '...' (not Spark's TIMESTAMP AS OF)
+      values.put(
+          "asof_trino",
+          "FOR TIMESTAMP AS OF TIMESTAMP " + StringUtils.quote(timeTravelValue + " UTC"));
     } else {
       values.put("asof", "");
       values.put("asof_sf", "");
+      values.put("asof_trino", "");
     }
     return values;
   }

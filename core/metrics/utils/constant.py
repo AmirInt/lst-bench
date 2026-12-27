@@ -101,6 +101,48 @@ PROMETHEUS_METRICS = {
                 "{{selector},container!=\"\",container!=\"POD\"}[1m])) / 1000000000"
             ),
         },
+        # JMX exporter on Trino 484 (Iceberg/Polaris benchmark path)
+        "running_queries": {
+            "kind": "range",
+            "unit": "count",
+            "query": "sum(trino_execution_querymanager_runningqueries)",
+        },
+        "failed_queries": {
+            "kind": "increase",
+            "unit": "count",
+            "query": (
+                "sum(increase(trino_execution_querymanager_failedqueries_totalcount"
+                "[{duration}]))"
+            ),
+        },
+        "completed_queries": {
+            "kind": "increase",
+            "unit": "count",
+            "query": (
+                "sum(increase(trino_execution_querymanager_completedqueries_totalcount"
+                "[{duration}]))"
+            ),
+        },
+        "execution_time_p95": {
+            "kind": "range",
+            "unit": "ms",
+            "query": "max(trino_execution_querymanager_executiontime_fiveminutes_p95)",
+        },
+        "cluster_memory_reservation": {
+            "kind": "range",
+            "unit": "bytes",
+            "query": "sum(trino_memory_clustermemorymanager_clusterusermemoryreservation)",
+        },
+        "input_data_rate": {
+            "kind": "range",
+            "unit": "bytes/s",
+            "query": "sum(trino_execution_sqltaskmanager_inputdatasize_fiveminute_rate)",
+        },
+        "output_data_rate": {
+            "kind": "range",
+            "unit": "bytes/s",
+            "query": "sum(trino_execution_sqltaskmanager_outputdatasize_fiveminute_rate)",
+        },
     },
     "ceph": {
         "io_gb": {
@@ -135,6 +177,27 @@ PROMETHEUS_METRICS = {
                 "sum(increase(http_server_requests_seconds_count"
                 "{{selector}}[{duration}])) / 1000000"
             ),
+        },
+        "catalog_create_table": {
+            "kind": "increase",
+            "unit": "count",
+            "query": (
+                "sum(increase(polaris_CatalogApi_createTable_seconds_count"
+                "[{duration}]))"
+            ),
+        },
+        "catalog_load_table": {
+            "kind": "increase",
+            "unit": "count",
+            "query": (
+                "sum(increase(polaris_CatalogApi_loadTable_seconds_count"
+                "[{duration}]))"
+            ),
+        },
+        "jvm_heap_ratio": {
+            "kind": "range",
+            "unit": "ratio",
+            "query": "avg(polaris:jvm_heap_used:ratio)",
         },
     },
 }

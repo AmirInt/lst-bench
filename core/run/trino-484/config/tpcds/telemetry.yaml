@@ -1,0 +1,12 @@
+# Description: Telemetry for Trino 484 Iceberg runs (DuckDB local file)
+---
+version: 1
+connection:
+  id: duckdb_0
+  driver: org.duckdb.DuckDBDriver
+  url: jdbc:duckdb:./telemetry-trino484-iceberg
+execute_ddl: true
+ddl_file: 'src/main/resources/scripts/logging/duckdb/ddl.sql'
+insert_file: 'src/main/resources/scripts/logging/duckdb/insert.sql'
+parameter_values:
+  data_path: ''
